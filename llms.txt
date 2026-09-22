@@ -1,0 +1,27 @@
+# AvatarLookup Email avatar analysis API
+> Official synchronous examples for single and batch email avatar analysis by AvatarLookup.
+
+## Canonical resources
+- [Product page](https://avatarlookup.com/products/email_avatar): Official Email avatar analysis product overview.
+- [API documentation](https://avatarlookup.com/api-docs): Canonical request, response, limit, and error contract.
+- [GitHub repository](https://github.com/avatarlookup/email-avatar-profile-api): Official multi-language examples and OpenAPI contract.
+- [Registration](https://avatarlookup.com/register): Account registration and API-key access.
+- [Pricing](https://avatarlookup.com/pricing): Current product pricing.
+
+## Product facts
+- Brand: AvatarLookup.
+- Product code: `email_avatar`.
+- Request `service_type`: `email_avatar_profile`.
+- API base URL: https://avatarlookup.com.
+- Authentication: X-API-Key request header.
+- Input: email address.
+- Processing: synchronous single or batch response.
+- Examples: Python, Node.js, Go, Java, C#, PHP, Shell.
+
+## Integration contract
+- Single check: POST /api/v1/check with service_type and identifier.
+- Batch check: POST /api/v1/batch-check with service_type and 1-100 identifiers, results in submission order.
+- Balance: GET /api/v1/balance returns data.balance_micros.
+- Envelope: code, msg, data. code=0 is a determined result.
+- Undetermined: code 42200, no result data, not charged.
+- Batch items carry exists; result fields appear only when exists is true.
