@@ -1,142 +1,78 @@
-# Email Avatar Profile API — Avatar & Portrait Attributes | AvatarLookup
+# Email avatar analysis API | AvatarLookup
 
-The **AvatarLookup Email avatar analysis API** returns whether an email account publishes a public avatar, the image URL, and algorithmic portrait attributes of that avatar. It returns synchronous JSON through `service_type=email_avatar_profile`, and uses an `X-API-Key` header. This is the official AvatarLookup example repository, with integrations in seven languages.
+Synchronous single and batch Email avatar analysis for email addresses.
 
-- **Product page:** https://avatarlookup.com/products/email_avatar
-- **API documentation:** https://avatarlookup.com/api-docs
-- **API base URL:** `https://avatarlookup.com`
-- **Authentication:** `X-API-Key`
-- **Get an API key:** https://avatarlookup.com/register
+- Product: https://avatarlookup.com/products/email_profile
+- API documentation: https://avatarlookup.com/api-docs
+- Get an API key: https://avatarlookup.com/register?utm_source=github&utm_medium=referral&utm_campaign=avatarlookup_email-avatar-profile-api
+- Base URL: `https://avatarlookup.com`; authentication: `X-API-Key`.
+- Public product code: `email_profile`.
 
-## What does the AvatarLookup Email avatar analysis return?
+## Request
 
-The API returns `registered`, `avatar`, `avatar_url` and `provider`, plus an `extra` object with portrait attributes estimated from the avatar image. Coverage is limited to the Gmail, Yandex and Mail.ru families. A successful single check uses `code=0`. In batch results, `exists=true` means a determined result is present; `exists=false` means the item is undetermined and must not be read as a negative answer. This repository covers only the `email_avatar` product.
-
-| API fact | Value |
-|---|---|
-| Product code | `email_avatar` |
-| `service_type` | `email_avatar_profile` |
-| Input | email address |
-| Single endpoint | `POST /api/v1/check` |
-| Batch endpoint | `POST /api/v1/batch-check` |
-| Batch size | 1–100 email addresses |
-| Processing mode | Synchronous |
-
-## How do I check one email address?
+Use the public product code shown above in service_type. Internal upstream service names are not valid public product codes.
 
 ```bash
 curl -X POST 'https://avatarlookup.com/api/v1/check' \
   -H 'X-API-Key: YOUR_API_KEY' \
   -H 'Content-Type: application/json' \
-  -d '{"service_type":"email_avatar_profile","identifier":"alex.kim@gmail.com"}'
+  -d '{"service_type":"email_profile","identifier":"user@example.com"}'
 ```
 
-A determined response uses this envelope:
+## Determined response
 
 ```json
 {
   "code": 0,
   "msg": "ok",
   "data": {
-    "service_type": "email_avatar_profile",
-    "identifier": "alex.kim@gmail.com",
+    "service_type": "email_profile",
+    "identifier": "user@example.com",
     "registered": true,
     "avatar": true,
-    "avatar_url": "https://cdn.example.com/a.jpg",
-    "provider": "gmail",
-    "extra": {
-      "profile_available": "true",
-      "category": "individual portrait",
-      "gender": "male",
-      "age": "27",
-      "skin_color": "white",
-      "hair_color": "black"
-    }
+    "avatar_url": "https://cdn.example.com/avatar.jpg",
+    "category": "individual portrait",
+    "age": 27,
+    "gender": "male",
+    "skin_color": "unknown",
+    "hair_color": "black"
   }
 }
 ```
 
-Accept a negative result only when `code=0`. Error code `42200` represents an undetermined check and returns no result data; it is not charged.
+Result attributes are **directly under `data`**, not under `extra`. Internal `provider` and `profile_available` fields are not exposed. A successful response uses `code=0`; an error is not a negative result.
 
-## How do I check email addresses in a batch?
-
-Submit 1–100 email addresses with one `service_type`. Results preserve input order.
-
-```bash
-curl -X POST 'https://avatarlookup.com/api/v1/batch-check' \
-  -H 'X-API-Key: YOUR_API_KEY' \
-  -H 'Content-Type: application/json' \
-  -d '{"service_type":"email_avatar_profile","identifiers":["alex.kim@gmail.com","user@yandex.ru"]}'
-```
-
-The batch response contains `service_type`, `total`, `succeeded`, `failed`, and an ordered `results` array. Every item has `identifier` and `exists`; the result fields are present only when `exists=true`.
-
-## What are the response fields?
-
-| Field | Description |
+| Field | Meaning |
 |---|---|
-| `service_type` | Product code used for the check. |
-| `identifier` | Submitted email address echoed by the API. |
-| `registered` | Whether the address is registered with its mailbox provider. |
-| `avatar` | Whether a public avatar is available. |
-| `avatar_url` | URL of the public avatar; empty string when none is available. |
-| `provider` | Mailbox family resolved from the domain. |
-| `extra.profile_available` | Whether portrait attributes could be derived. |
-| `extra.category` | Image category, for example `individual portrait`. |
-| `extra.gender` | Presented gender estimated from the image. |
-| `extra.age` | Estimated age. |
-| `extra.skin_color` | Estimated skin tone. |
-| `extra.hair_color` | Estimated hair colour. |
+| `registered` | Returned product signal. |
+| `avatar` | Whether an avatar is available. |
+| `avatar_url` | Public avatar URL when available; an empty value does not reveal a private image. |
+| `category` | Image category estimated from the avatar. |
+| `age` | Integer estimate; omitted when undetermined. |
+| `gender` | Gender presentation estimated from the avatar. |
+| `skin_color` | Skin-tone estimate derived from the avatar. |
+| `hair_color` | Hair-colour estimate derived from the avatar. |
 
-## What are the limits and error codes?
+Image attributes are algorithmic estimates, not verified facts about a person. String attributes may be `unknown` or empty; `age` is an integer and is omitted when undetermined. Do not use estimates for high-impact decisions or unauthorized profiling.
 
-- Five requests may be in flight per user. A batch counts as one request no matter how many email addresses it carries, and only one batch runs at a time per account.
-- A batch has 300 seconds to finish, waiting time included. Exceeding it returns code `50400` with no partial results, and the full amount is refunded.
-- Each email address in a batch is billed independently, and only successful items consume balance. The whole request is rejected before processing when the balance cannot cover every submitted item.
-- `40000`/`40001`/`40002` are request, JSON, or input-format errors; `40100` is an invalid key; `40200` is insufficient balance; `42200` is undetermined and uncharged; `42900` is rate limited — honour `Retry-After`; `42901` means the concurrency slots are occupied; `50300` is temporary maintenance.
-- `GET /api/v1/balance` returns the current balance in `data.balance_micros`.
+For an ordered batch of 1–100 identifiers, POST `/api/v1/batch-check` with `service_type` and `identifiers`. Each result carries `identifier` and `exists`. Only `exists=true` has a determined result; `exists=false` is undetermined, not a negative. Only successful items are charged. The batch must finish within 300 seconds or fails without partial results and is fully refunded. Python/Node.js use `MODE=batch` and a configurable 330-second client timeout; their default is one single check.
 
-Keep the key on a trusted server and read it from `AVATARLOOKUP_API_KEY`. Never commit it or expose it in production browser code. Retry only rate-limited or transient failures.
+## Errors and limits
 
-## Runnable examples in seven languages
+The default per-user concurrency budget is five in-flight requests. Only one synchronous batch runs at a time. `40000`/`40001` are request or input errors, `40100` invalid key, `40200` insufficient balance, `42200` undetermined and uncharged, `42900`/`42901` rate/concurrency limits, and `50300` maintenance. Honor `Retry-After`. Do not automatically repeat a potentially billed request after an uncertain network timeout.
 
-| Language | Example |
-|---|---|
-| Python | [`examples/python`](examples/python) |
-| Node.js | [`examples/nodejs`](examples/nodejs) |
-| Go | [`examples/go`](examples/go) |
-| Java | [`examples/java`](examples/java) |
-| C# | [`examples/csharp`](examples/csharp) |
-| PHP | [`examples/php`](examples/php) |
-| Shell / curl | [`examples/shell`](examples/shell) |
+`GET /api/v1/balance` returns `data.balance_micros` (1,000,000 = USD 1). See [current pricing](https://avatarlookup.com/pricing); prices are not hard-coded here.
 
-Python and Node.js also support `MODE=batch`.
+## Examples and resources
 
-## Frequently asked questions
+Seven server-side examples: [Python](examples/python), [Node.js](examples/nodejs), [Go](examples/go), [Java](examples/java), [C#](examples/csharp), [PHP](examples/php), [Shell](examples/shell). Follow each language README. Python and Node.js support single or batch mode; other clients demonstrate the request shown in their source.
 
-### Does `exists=false` mean a negative result?
+Read `AVATARLOOKUP_API_KEY` from the server environment. Never commit it or expose it in browser code. Only submit identifiers/images you are authorized to process.
 
-No. It means the batch item is undetermined. Read a negative answer only from a determined result.
+- Product: https://avatarlookup.com/products/email_profile
+- Documentation: https://avatarlookup.com/api-docs
+- Registration: https://avatarlookup.com/register?utm_source=github&utm_medium=referral&utm_campaign=avatarlookup_email-avatar-profile-api
+- OpenAPI: [openapi.yaml](openapi.yaml)
+- License: [MIT](LICENSE)
 
-### How many email addresses can one batch contain?
-
-Between 1 and 100. Only one batch runs at a time per account.
-
-### Where can I find current pricing?
-
-See the [AvatarLookup pricing page](https://avatarlookup.com/pricing). This repository intentionally does not hard-code a price.
-
-## Official resources and responsible use
-
-- **Product:** https://avatarlookup.com/products/email_avatar
-- **Documentation:** https://avatarlookup.com/api-docs
-- **Registration:** https://avatarlookup.com/register
-- **Pricing:** https://avatarlookup.com/pricing
-- **OpenAPI contract:** [`openapi.yaml`](openapi.yaml)
-- **License:** [MIT](LICENSE) for the sample code
-
-Use this API only for identifiers you are authorized to process, and comply with applicable privacy laws and platform terms. Third-party trademarks belong to their respective owners; no affiliation or endorsement is implied.
-
----
-
-*Last reviewed: 2026-09-22 · Maintained by AvatarLookup. Canonical product page: https://avatarlookup.com/products/email_avatar*
+*Last reviewed: 2026-10-30 · Maintained by AvatarLookup.*
