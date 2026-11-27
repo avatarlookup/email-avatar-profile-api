@@ -7,7 +7,7 @@ public class EmailAvatarProfile {
     public static void main(String[] args) throws Exception {
         String apiKey = System.getenv("AVATARLOOKUP_API_KEY");
         if (apiKey == null) throw new IllegalStateException("Set AVATARLOOKUP_API_KEY");
-        String body = "{\"service_type\":\"email_profile\",\"identifier\":\"alex.kim@gmail.com\"}";
+        String body = "{\"service_type\":\"email_profile\",\"identifier\":\"alex.kim@example.com\"}";
         HttpRequest request = HttpRequest.newBuilder(URI.create("https://avatarlookup.com/api/v1/check"))
             .header("X-API-Key", apiKey)
             .header("Content-Type", "application/json")

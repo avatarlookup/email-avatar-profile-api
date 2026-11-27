@@ -3,7 +3,7 @@ $key = getenv('AVATARLOOKUP_API_KEY');
 if (!$key) {
     throw new Exception('Set AVATARLOOKUP_API_KEY');
 }
-$body = json_encode(['service_type' => 'email_profile', 'identifier' => 'alex.kim@gmail.com'], JSON_THROW_ON_ERROR);
+$body = json_encode(['service_type' => 'email_profile', 'identifier' => 'alex.kim@example.com'], JSON_THROW_ON_ERROR);
 $curl = curl_init('https://avatarlookup.com/api/v1/check');
 curl_setopt_array($curl, [
     CURLOPT_POST => true,
