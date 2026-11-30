@@ -1,25 +1,50 @@
 openapi: 3.0.3
 info:
-  title: Email avatar analysis API
-  version: 1.1.0
-  description: Synchronous single and batch Email avatar analysis for email addresses.
+  title: AvatarLookup Email avatar analysis API
+  version: '2026-11-30'
+  description: Official AvatarLookup contract for email_profile.
   contact:
-    name: AvatarLookup
-    url: https://avatarlookup.com/products/email_profile
-  license:
-    name: MIT
-    url: https://opensource.org/license/mit
-externalDocs:
-  description: AvatarLookup API documentation
-  url: https://avatarlookup.com/api-docs
+    url: https://avatarlookup.com/api-docs
 servers:
-- url: https://avatarlookup.com
+- url: https://api.avatarlookup.com
 security:
-- ApiKeyAuth: []
+- apiKey: []
+x-products:
+- code: email_profile
+  name: Email avatar analysis
+  mode: sync
+  input: email
+  landing_page: https://avatarlookup.com/products/email_profile
+  fields:
+  - avatar
+  - avatar_url
+  - category
+  - age
+  - gender
+  - skin_color
+  - hair_color
 paths:
+  /api/v1/balance:
+    get:
+      operationId: getBalance
+      summary: Read the balance in USD micros
+      responses:
+        '200':
+          description: Balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Balance'
+        '401': &id001
+          description: Missing or invalid API key (40100)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/v1/check:
     post:
-      summary: Check one identifier
+      operationId: check
+      summary: Check one identifier synchronously
       requestBody:
         required: true
         content:
@@ -30,7 +55,7 @@ paths:
               - service_type
               - identifier
               properties:
-                service_type:
+                service_type: &id002
                   type: string
                   enum:
                   - email_profile
@@ -38,50 +63,52 @@ paths:
                   type: string
       responses:
         '200':
-          description: Determined result.
+          description: Determined result
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SingleEnvelope'
-        '400':
-          description: Invalid input.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Invalid key.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '402':
-          description: Insufficient balance.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/CheckResult'
         '422':
-          description: Undetermined; not charged.
+          description: Undetermined (42200), not charged
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate or concurrency limit; honor Retry-After.
+        '400': &id003
+          description: Invalid request (40000, 40001, 40002)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '503':
-          description: Maintenance.
+        '401': *id001
+        '402': &id004
+          description: Insufficient balance (40200)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429': &id005
+          description: Rate or concurrency limit (42900, 42901)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503': &id006
+          description: At capacity or maintenance (50303, 50300)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Timed out (50400), not charged
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/v1/batch-check:
     post:
-      summary: Check 1–100 ordered identifiers
+      operationId: batchCheck
+      summary: Check 1–100 identifiers synchronously
       requestBody:
         required: true
         content:
@@ -92,10 +119,7 @@ paths:
               - service_type
               - identifiers
               properties:
-                service_type:
-                  type: string
-                  enum:
-                  - email_profile
+                service_type: *id002
                 identifiers:
                   type: array
                   minItems: 1
@@ -104,66 +128,25 @@ paths:
                     type: string
       responses:
         '200':
-          description: Ordered per-item results; exists=false means undetermined, not negative.
+          description: Ordered results
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BatchEnvelope'
-        '400':
-          description: Invalid input.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Invalid key.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '402':
-          description: Insufficient balance.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '422':
-          description: Undetermined; not charged.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate or concurrency limit; honor Retry-After.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '503':
-          description: Maintenance.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/BatchResult'
+        '400': *id003
+        '401': *id001
+        '402': *id004
+        '429': *id005
+        '503': *id006
         '504':
-          description: Whole synchronous batch timed out; no partial result; fully refunded.
+          description: Timed out (50400); whole batch refunded
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/v1/balance:
-    get:
-      summary: Read balance
-      responses:
-        '200':
-          description: Current balance in USD micros.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BalanceEnvelope'
 components:
   securitySchemes:
-    ApiKeyAuth:
+    apiKey:
       type: apiKey
       in: header
       name: X-API-Key
@@ -176,155 +159,94 @@ components:
       properties:
         code:
           type: integer
-          description: Non-zero API error code.
         msg:
           type: string
-      description: An HTTP/API error is not a determined negative result.
-    BalanceEnvelope:
+        data:
+          nullable: true
+    Balance:
       type: object
-      required:
-      - code
-      - msg
-      - data
       properties:
         code:
           type: integer
-          enum:
-          - 0
         msg:
           type: string
         data:
           type: object
-          required:
-          - balance_micros
           properties:
             balance_micros:
               type: integer
               format: int64
-              description: USD micros; 1,000,000 equals USD 1.
     CheckResult:
       type: object
-      required:
-      - service_type
-      - identifier
-      - registered
-      - avatar
-      - avatar_url
-      - category
-      - gender
-      - skin_color
-      - hair_color
-      properties:
-        service_type:
-          type: string
-          enum:
-          - email_profile
-        identifier:
-          type: string
-        registered:
-          type: boolean
-        avatar:
-          type: boolean
-        avatar_url:
-          type: string
-        category:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-        age:
-          type: integer
-          description: Image-derived age estimate. Omitted when undetermined; no fabricated zero placeholder.
-        gender:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-        skin_color:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-        hair_color:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-    SingleEnvelope:
-      type: object
-      required:
-      - code
-      - msg
-      - data
       properties:
         code:
           type: integer
-          enum:
-          - 0
+          example: 0
         msg:
           type: string
         data:
-          $ref: '#/components/schemas/CheckResult'
-    BatchItem:
+          type: object
+          properties:
+            service_type:
+              type: string
+            identifier: &id007
+              type: string
+            avatar: &id008
+              type: boolean
+              description: Whether an avatar is set.
+            avatar_url: &id009
+              type: string
+              description: URL of the avatar; empty string when no avatar is set.
+            category: &id010
+              type: string
+              description: 'What the picture is: individual portrait, group photo, game avatar, cartoon avatar,
+                landscape, pet avatar or object. unknown when no portrait could be produced.'
+            age: &id011
+              type: integer
+              description: Estimated age as an integer, accurate to about 3 years and clamped to 0-80. Omitted when
+                it could not be estimated (for example when no gender was determined).
+            gender: &id012
+              type: string
+              description: male, female or unknown.
+            skin_color: &id013
+              type: string
+              description: Descriptive skin tone, for example white, east_asian or hispanic. Treat it as an open
+                set; unknown when not determined.
+            hair_color: &id014
+              type: string
+              description: Descriptive hair colour, for example black, brown, blond or gray white. Treat it as an
+                open set; unknown when not determined.
+    BatchResult:
       type: object
-      required:
-      - identifier
-      - exists
-      properties:
-        identifier:
-          type: string
-        exists:
-          type: boolean
-          description: false is undetermined; do not classify it as negative.
-        registered:
-          type: boolean
-        avatar:
-          type: boolean
-        avatar_url:
-          type: string
-        category:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-        age:
-          type: integer
-          description: Image-derived age estimate. Omitted when undetermined; no fabricated zero placeholder.
-        gender:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-        skin_color:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-        hair_color:
-          type: string
-          description: Image-derived estimate; unknown/empty is not a verified personal fact.
-      description: Product result fields only appear on determined (exists=true) items.
-    BatchData:
-      type: object
-      required:
-      - service_type
-      - total
-      - succeeded
-      - failed
-      - results
-      properties:
-        service_type:
-          type: string
-          enum:
-          - email_profile
-        total:
-          type: integer
-        succeeded:
-          type: integer
-        failed:
-          type: integer
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/BatchItem'
-    BatchEnvelope:
-      type: object
-      required:
-      - code
-      - msg
-      - data
       properties:
         code:
           type: integer
-          enum:
-          - 0
         msg:
           type: string
         data:
-          $ref: '#/components/schemas/BatchData'
+          type: object
+          properties:
+            service_type:
+              type: string
+            total:
+              type: integer
+            succeeded:
+              type: integer
+            failed:
+              type: integer
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  identifier: *id007
+                  avatar: *id008
+                  avatar_url: *id009
+                  category: *id010
+                  age: *id011
+                  gender: *id012
+                  skin_color: *id013
+                  hair_color: *id014
+                  exists:
+                    type: boolean
+                    description: false means no result for this item; never a negative answer.
