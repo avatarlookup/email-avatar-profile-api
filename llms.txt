@@ -8,13 +8,14 @@
 - [Registration](https://avatarlookup.com/register): create an account and an API key.
 
 ## Products
-- `email_profile` — Email avatar analysis (email address): Check whether an email account has an avatar and read its portrait attributes. Covers Gmail, Yandex and Mail.ru. Product page: https://avatarlookup.com/products/email_profile
+- `email_profile` — Email avatar analysis (email address): Check avatar availability and estimated portrait attributes for Gmail, Yandex and Mail.ru addresses. Product page: https://avatarlookup.com/products/email_profile
 
 ## Integration facts
+- Use `email_profile` for synchronous requests only. For resolved results, `registered` reflects avatar availability. It cannot confirm mailbox existence or deliverability. Replace the example.com placeholders with authorized Gmail, Yandex or Mail.ru addresses.
 - Base URL: https://api.avatarlookup.com. Auth header: X-API-Key. Envelope: {code, msg, data}; code 0 is success.
 - Synchronous: POST /api/v1/check (one identifier) or POST /api/v1/batch-check (1–100, ordered). exists=false in a multi result means no result, never a negative.
 - 42200 = undetermined, not charged. 5 requests in flight per user; one multi check at a time; 60 s single / 300 s multi timeouts.
 - GET /api/v1/balance returns data.balance_micros.
 - Read the API key from AVATARLOOKUP_API_KEY; never expose it in browser code.
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-14.

@@ -1,12 +1,16 @@
 # Email avatar analysis API | AvatarLookup
 
-Check whether an email account has an avatar and read its portrait attributes. Covers Gmail, Yandex and Mail.ru. This is the official AvatarLookup example repository for synchronous single and multi checks (up to 100 identifiers per request), with runnable clients in seven languages.
+Check avatar availability and estimated portrait attributes for Gmail, Yandex and Mail.ru addresses. This is the official AvatarLookup example repository for synchronous single and multi checks (up to 100 identifiers per request), with runnable clients in seven languages.
 
 - **API documentation:** https://avatarlookup.com/api-docs
 - **API base URL:** `https://api.avatarlookup.com`
 - **Authentication:** `X-API-Key` header
 - **Get an API key:** https://avatarlookup.com/register?utm_source=github&utm_medium=referral&utm_campaign=avatarlookup_email-avatar-profile-api
 - **Pricing:** https://avatarlookup.com/pricing
+
+Use `email_profile` for synchronous requests only. For resolved results, `registered` reflects avatar availability. It cannot confirm mailbox existence or deliverability. Replace the example.com placeholders with authorized Gmail, Yandex or Mail.ru addresses.
+
+Portrait estimates describe the image. They cannot verify a person’s identity or age.
 
 ## Products in this repository
 
@@ -16,7 +20,7 @@ Check whether an email account has an avatar and read its portrait attributes. C
 
 ## Email avatar analysis (`email_profile`)
 
-Check whether an email account has an avatar and read its portrait attributes. Covers Gmail, Yandex and Mail.ru.
+Check avatar availability and estimated portrait attributes for Gmail, Yandex and Mail.ru addresses.
 
 ### Single check — `POST /api/v1/check`
 
@@ -24,7 +28,7 @@ Check whether an email account has an avatar and read its portrait attributes. C
 curl -X POST "https://api.avatarlookup.com/api/v1/check" \
   -H "X-API-Key: sk_your_api_key" \
   -H "Content-Type: application/json" \
-  -d '{ "service_type": "email_profile", "identifier": "alex.kim@gmail.com" }'
+  -d '{ "service_type": "email_profile", "identifier": "user0001@example.com" }'
 ```
 
 **Set**
@@ -35,9 +39,10 @@ curl -X POST "https://api.avatarlookup.com/api/v1/check" \
   "msg": "ok",
   "data": {
     "service_type": "email_profile",
-    "identifier": "alex.kim@gmail.com",
+    "identifier": "user0001@example.com",
+    "registered": true,
     "avatar": true,
-    "avatar_url": "https://lh3.googleusercontent.com/a/example",
+    "avatar_url": "https://cdn.example.com/avatar.jpg",
     "category": "individual portrait",
     "age": 39,
     "gender": "male",
@@ -55,7 +60,8 @@ curl -X POST "https://api.avatarlookup.com/api/v1/check" \
   "msg": "ok",
   "data": {
     "service_type": "email_profile",
-    "identifier": "no.such.user@gmail.com",
+    "identifier": "user0002@example.com",
+    "registered": false,
     "avatar": false,
     "avatar_url": "",
     "category": "unknown",
@@ -68,10 +74,11 @@ curl -X POST "https://api.avatarlookup.com/api/v1/check" \
 
 | Field | Type | Description |
 |---|---|---|
+| `registered` | boolean | Same value as avatar: true when the address has a public avatar. Kept for compatibility. |
 | `avatar` | boolean | Whether an avatar is set. |
 | `avatar_url` | string | URL of the avatar; empty string when no avatar is set. |
 | `category` | string | What the picture is: individual portrait, group photo, game avatar, cartoon avatar, landscape, pet avatar or object. unknown when no portrait could be produced. |
-| `age` | integer | Estimated age as an integer, accurate to about 3 years and clamped to 0-80. Omitted when it could not be estimated (for example when no gender was determined). |
+| `age` | integer | Estimated age as an integer, in the range 0-80. Omitted when it could not be estimated (for example when no gender was determined). |
 | `gender` | string | male, female or unknown. |
 | `skin_color` | string | Descriptive skin tone, for example white, east_asian or hispanic. Treat it as an open set; unknown when not determined. |
 | `hair_color` | string | Descriptive hair colour, for example black, brown, blond or gray white. Treat it as an open set; unknown when not determined. |
@@ -84,7 +91,7 @@ Send 1–100 identifiers with one `service_type`. Results keep the input order a
 curl -X POST "https://api.avatarlookup.com/api/v1/batch-check" \
   -H "X-API-Key: sk_your_api_key" \
   -H "Content-Type: application/json" \
-  -d '{ "service_type": "email_profile", "identifiers": ["alex.kim@gmail.com", "no.such.user@gmail.com", "not-an-email"] }'
+  -d '{ "service_type": "email_profile", "identifiers": ["user0001@example.com", "user0002@example.com", "not-an-email"] }'
 ```
 
 ```json
@@ -98,10 +105,11 @@ curl -X POST "https://api.avatarlookup.com/api/v1/batch-check" \
     "failed": 1,
     "results": [
       {
-        "identifier": "alex.kim@gmail.com",
+        "identifier": "user0001@example.com",
         "exists": true,
+        "registered": true,
         "avatar": true,
-        "avatar_url": "https://lh3.googleusercontent.com/a/example",
+        "avatar_url": "https://cdn.example.com/avatar.jpg",
         "category": "individual portrait",
         "age": 39,
         "gender": "male",
@@ -109,8 +117,9 @@ curl -X POST "https://api.avatarlookup.com/api/v1/batch-check" \
         "hair_color": "brown"
       },
       {
-        "identifier": "no.such.user@gmail.com",
+        "identifier": "user0002@example.com",
         "exists": true,
+        "registered": false,
         "avatar": false,
         "avatar_url": "",
         "category": "unknown",
@@ -130,10 +139,11 @@ curl -X POST "https://api.avatarlookup.com/api/v1/batch-check" \
 | Field | Type | Description |
 |---|---|---|
 | `exists` | boolean | Whether this identifier produced a result. false means the format was invalid, the result was undetermined, or the check failed; when false, none of the fields below are present. |
+| `registered` | boolean | Whether the account exists on that platform (for an email address it is the same as avatar). Present only when exists is true, with the same meaning as the single lookup. |
 | `avatar` | boolean | Whether an avatar is set. |
 | `avatar_url` | string | URL of the avatar; empty string when no avatar is set. |
 | `category` | string | What the picture is: individual portrait, group photo, game avatar, cartoon avatar, landscape, pet avatar or object. unknown when no portrait could be produced. |
-| `age` | integer | Estimated age as an integer, accurate to about 3 years and clamped to 0-80. Omitted when it could not be estimated (for example when no gender was determined). |
+| `age` | integer | Estimated age as an integer, in the range 0-80. Omitted when it could not be estimated (for example when no gender was determined). |
 | `gender` | string | male, female or unknown. |
 | `skin_color` | string | Descriptive skin tone, for example white, east_asian or hispanic. Treat it as an open set; unknown when not determined. |
 | `hair_color` | string | Descriptive hair colour, for example black, brown, blond or gray white. Treat it as an open set; unknown when not determined. |
@@ -201,4 +211,4 @@ Process only identifiers you are authorized to check and follow applicable priva
 
 ---
 
-*Last reviewed: 2026-11-30 · Maintained by AvatarLookup.*
+*Last reviewed: 2026-12-14 · Maintained by AvatarLookup.*

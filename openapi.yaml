@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: AvatarLookup Email avatar analysis API
-  version: '2026-11-30'
+  version: '2026-12-14'
   description: Official AvatarLookup contract for email_profile.
   contact:
     url: https://avatarlookup.com/api-docs
@@ -16,6 +16,7 @@ x-products:
   input: email
   landing_page: https://avatarlookup.com/products/email_profile
   fields:
+  - registered
   - avatar
   - avatar_url
   - category
@@ -191,28 +192,31 @@ components:
               type: string
             identifier: &id007
               type: string
-            avatar: &id008
+            registered: &id008
+              type: boolean
+              description: 'Same value as avatar: true when the address has a public avatar. Kept for compatibility.'
+            avatar: &id009
               type: boolean
               description: Whether an avatar is set.
-            avatar_url: &id009
+            avatar_url: &id010
               type: string
               description: URL of the avatar; empty string when no avatar is set.
-            category: &id010
+            category: &id011
               type: string
               description: 'What the picture is: individual portrait, group photo, game avatar, cartoon avatar,
                 landscape, pet avatar or object. unknown when no portrait could be produced.'
-            age: &id011
+            age: &id012
               type: integer
-              description: Estimated age as an integer, accurate to about 3 years and clamped to 0-80. Omitted when
+              description: Estimated age as an integer, in the range 0-80. Omitted when
                 it could not be estimated (for example when no gender was determined).
-            gender: &id012
+            gender: &id013
               type: string
               description: male, female or unknown.
-            skin_color: &id013
+            skin_color: &id014
               type: string
               description: Descriptive skin tone, for example white, east_asian or hispanic. Treat it as an open
                 set; unknown when not determined.
-            hair_color: &id014
+            hair_color: &id015
               type: string
               description: Descriptive hair colour, for example black, brown, blond or gray white. Treat it as an
                 open set; unknown when not determined.
@@ -240,13 +244,14 @@ components:
                 type: object
                 properties:
                   identifier: *id007
-                  avatar: *id008
-                  avatar_url: *id009
-                  category: *id010
-                  age: *id011
-                  gender: *id012
-                  skin_color: *id013
-                  hair_color: *id014
+                  registered: *id008
+                  avatar: *id009
+                  avatar_url: *id010
+                  category: *id011
+                  age: *id012
+                  gender: *id013
+                  skin_color: *id014
+                  hair_color: *id015
                   exists:
                     type: boolean
                     description: false means no result for this item; never a negative answer.

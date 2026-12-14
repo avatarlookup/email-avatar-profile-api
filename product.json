@@ -2,7 +2,7 @@
   "name": "Email avatar analysis API",
   "brand": "AvatarLookup",
   "repository": "avatarlookup/email-avatar-profile-api",
-  "description": "Check whether an email account has an avatar and read its portrait attributes. Covers Gmail, Yandex and Mail.ru.",
+  "description": "Check avatar availability and estimated portrait attributes for Gmail, Yandex and Mail.ru addresses.",
   "official_site": "https://avatarlookup.com",
   "canonical_docs": "https://avatarlookup.com/api-docs",
   "base_url": "https://api.avatarlookup.com",
@@ -33,6 +33,7 @@
       "input": "email",
       "landing_page": "https://avatarlookup.com/products/email_profile",
       "fields": [
+        "registered",
         "avatar",
         "avatar_url",
         "category",
@@ -45,5 +46,5 @@
   ],
   "pricing_url": "https://avatarlookup.com/pricing",
   "license": "MIT",
-  "last_reviewed": "2026-11-30"
+  "last_reviewed": "2026-12-14"
 }
